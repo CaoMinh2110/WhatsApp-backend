@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="vi">
+
+<head>
+    <meta charset="UTF-8" />
+    <title>Test Chat Socket</title>
+    <script src="https://cdn.socket.io/4.7.5/socket.io.min.js"></script>
+</head>
+
+<body style="font-family: sans-serif; max-width: 600px; margin: 20px auto;">
+    <h2>Test Chat Realtime</h2>
+
+    <p>
+        userId: <input id="userId" value="1" size="4" />
+        conversationId: <input id="conversationId" value="1" size="4" />
+        <button onclick="connect()">Connect + Join</button>
+    </p>
+
+    <p>
+        senderId: <input id="senderId" value="1" size="4" />
+        content: <input id="content" value="Hello test" size="20" />
+        <button onclick="sendMessage()">Gửi tin</button>
+    </p>
+
+    <p>
+        <button onclick="markSeen()">Đánh dấu Seen</button>
+    </p>
+
+    <h3>Log realtime:</h3>
+    <pre id="log" style="background:#f4f4f4; padding:10px; height:300px; overflow:auto;"></pre>
+
+    <script>
+        let socket;
+
+        function log(msg) {
+            document.getElementById('log').textContent += msg + '\n';
+        }
+
+        function connect() {
+            const userId = document.getElementById('userId').value;
+            const conversationId = parseInt(document.getElementById('conversationId').value);
+
+            socket = io('http://localhost:3000', {
+                query: { userId },
+            });
+
+            socket.on('connect', () => {
+                log('[connected] socket id=' + socket.id);
+                socket.emit('join_conversation', { conversationId });
+            });
+
+            socket.on('new_message', (msg) => {
+                log('[new_message] ' + JSON.stringify(msg));
+            });
+
+            socket.on('seen_update', (data) => {
+                log('[seen_update] ' + JSON.stringify(data));
+            });
+
+            socket.on('typing', (data) => {
+                log('[typing] ' + JSON.stringify(data));
+            });
+
+            socket.on('disconnect', () => log('[disconnected]'));
+        }
+
+        function sendMessage() {
+            const conversationId = parseInt(document.getElementById('conversationId').value);
+            const senderId = parseInt(document.getElementById('senderId').value);
+            const content = document.getElementById('content').value;
+
+            socket.emit('send_message', { conversationId, senderId, content });
+        }
+
+        function markSeen() {
+            const conversationId = parseInt(document.getElementById('conversationId').value);
+            const userId = parseInt(document.getElementById('userId').value);
+
+            socket.emit('mark_seen', { conversationId, userId });
+        }
+    </script>
+</body>
+
+</html>
